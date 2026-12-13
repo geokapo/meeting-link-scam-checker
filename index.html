@@ -1,0 +1,930 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting Link Scam Checker</title>
+<meta name="description" content="Paste a DM or a meeting link and get a risk verdict in seconds. Free, no wallet, open source, nothing leaves your browser.">
+<meta name="referrer" content="no-referrer">
+<style>
+/* ===== Meeting Link Scam Checker - styles (mobile-first, dark) ===== */
+:root{
+  --bg:#0b0f17;--card:#111827;--card2:#0e1420;--line:#1f2937;--line2:#2b3647;
+  --text:#e5e7eb;--muted:#9ca3af;--dim:#6b7280;
+  --green:#10b981;--orange:#f59e0b;--red:#ef4444;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:17px;line-height:1.5;overflow-x:hidden;
+  background-image:radial-gradient(800px 380px at 90% -10%,rgba(52,211,153,.07),transparent 60%),radial-gradient(700px 380px at -10% 0%,rgba(99,102,241,.07),transparent 60%)}
+a{color:#7dd3fc;text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:900px;margin:0 auto;padding:18px 16px 36px}
+header{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.toprow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:26px;line-height:1.15;margin:0;letter-spacing:-.02em;font-weight:800}
+.lang{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden;flex:none}
+.lang button{border:0;border-radius:0;background:transparent;padding:7px 12px;font-size:14px;color:var(--muted)}
+.lang button.on{background:#1d2840;color:#fff}
+.pill{display:inline-block;background:rgba(16,185,129,.12);color:#6ee7b7;border:1px solid rgba(16,185,129,.45);padding:6px 12px;border-radius:12px;font-weight:650;font-size:14px;line-height:1.35}
+.sub{color:var(--muted);font-size:13.5px}
+.credit{color:var(--muted);font-size:14px}
+.credit a{font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+textarea{display:block;width:100%;min-height:120px;resize:vertical;background:var(--card2);color:var(--text);border:1px solid var(--line2);border-radius:10px;padding:13px 14px;font-family:var(--mono);font-size:15.5px;line-height:1.5;outline:none}
+textarea:focus{border-color:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.15)}
+textarea::placeholder{color:var(--dim)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{font-family:var(--sans);font-size:16px;font-weight:650;border-radius:10px;padding:11px 16px;cursor:pointer;border:1px solid var(--line2);background:#182032;color:var(--text);transition:.15s}
+button:hover{border-color:#475569;background:#1d2840}
+button.primary{background:linear-gradient(180deg,#34d399,#10b981);border-color:#10b981;color:#04130d;flex:1 1 150px}
+button.danger{background:#3a1218;border-color:#9f1239;color:#fecdd3}
+button.danger:hover{background:#4a1520}
+.samples{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line2)}
+.lbl{color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.08em}
+.sample{font-size:14.5px;padding:8px 12px;background:transparent;border-style:dashed}
+.disc{margin-top:12px;padding:12px 14px;border:1px solid rgba(245,158,11,.4);background:rgba(245,158,11,.07);border-radius:12px;color:#fde68a;font-size:15px}
+#results{margin-top:16px}
+.verdict{display:flex;flex-direction:column;gap:12px;border-radius:14px;padding:18px;border:1px solid var(--line);background:var(--card);position:relative;overflow:hidden}
+.verdict::before{content:"";position:absolute;inset:0;background:var(--vc);opacity:.11}
+.verdict>*{position:relative}
+.vbadge{align-self:flex-start;padding:10px 18px;border-radius:12px;background:var(--vc);color:#fff;font-weight:900;font-size:24px;letter-spacing:.04em}
+.v-low{--vc:var(--green)}.v-medium{--vc:var(--orange)}.v-high{--vc:var(--red)}
+.v-medium .vbadge{color:#1a1203}
+.score{font-size:15px;color:#cbd5e1}
+.score b{font-size:22px;color:#fff}
+.bar{height:8px;border-radius:99px;background:#0b1220;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--vc);border-radius:99px}
+.verdict h2{margin:0;font-size:19px;line-height:1.3}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:22px 0 8px;font-weight:700}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;font-family:var(--mono);font-size:15px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.hl{background:rgba(239,68,68,.22);color:#fecaca;border-bottom:2px solid var(--red);border-radius:3px;padding:0 2px}
+.hl-ok{background:rgba(16,185,129,.16);color:#a7f3d0;border-bottom:2px solid var(--green);border-radius:3px;padding:0 2px}
+.reasons{list-style:none;margin:0;padding:0}
+.reasons li{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--rc);border-radius:12px;padding:12px 14px;margin-bottom:10px;overflow-wrap:anywhere}
+.reasons .tag{flex:none;font-size:11.5px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:6px;background:var(--rc);color:#fff;text-transform:uppercase;margin-top:2px}
+.r-high{--rc:var(--red)}.r-med{--rc:var(--orange)}.r-med .tag{color:#1a1203}.r-ok{--rc:var(--green)}.r-info{--rc:#64748b}.r-low{--rc:#eab308}.r-low .tag{color:#1a1203}
+code{font-family:var(--mono);font-size:.92em;background:#0b1220;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:#fda4af;overflow-wrap:anywhere}
+code.ok{color:#6ee7b7}
+.host{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:14px;margin-bottom:10px}
+.host .h{font-family:var(--mono);font-size:16.5px;font-weight:600;overflow-wrap:anywhere}
+.age{margin-top:6px;font-size:14.5px;color:#cbd5e1}
+.agebtn{font-size:14.5px;padding:8px 12px}
+.age .new{color:#fca5a5;font-weight:700}.age .na{color:#fcd34d}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.links a{display:inline-block;padding:9px 13px;border:1px solid var(--line2);background:#182032;border-radius:9px;font-size:14.5px;font-weight:650;color:var(--text)}
+.links a:hover{border-color:#34d399;color:#6ee7b7;text-decoration:none}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.tip{margin-top:12px;color:#cbd5e1;font-size:15px}
+footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+footer p{margin:0 0 8px}
+/* modals */
+.modal{position:fixed;inset:0;background:rgba(3,6,12,.82);display:none;align-items:flex-start;justify-content:center;padding:14px;z-index:50;overflow-y:auto}
+.modal.open{display:flex}
+.panel{width:100%;max-width:640px;background:var(--card);border:1px solid var(--line2);border-radius:16px;padding:18px;margin:auto 0}
+.panel h2{margin:0 0 6px;font-size:21px}
+.panel ol{padding-left:22px;margin:12px 0}
+.panel li{margin:9px 0}
+.panel.em{border-color:#9f1239}
+.panel img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line2);margin:12px 0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#065f46;color:#ecfdf5;padding:10px 18px;border-radius:10px;font-weight:650;display:none;z-index:99;max-width:90vw;text-align:center}
+.toast.show{display:block}
+@media(min-width:700px){
+  body{font-size:18px}
+  .wrap{padding:30px 24px 48px}
+  header{flex-direction:column}
+  h1{font-size:34px}
+  .verdict{flex-direction:row;align-items:center;gap:22px;padding:22px 24px}
+  .verdict .vmain{flex:1}
+  .vbadge{font-size:28px;padding:14px 24px}
+  .modal{align-items:center}
+}
+/* sender check */
+.sender{margin-top:12px}
+.sender summary{cursor:pointer;font-weight:750;font-size:17px;list-style:none}
+.sender summary::-webkit-details-marker{display:none}
+.sender summary::before{content:"\25B8  ";color:var(--muted)}
+.sender[open] summary::before{content:"\25BE  "}
+.sender .sub{margin-top:6px}
+.sender label{display:flex;gap:10px;align-items:flex-start;margin:11px 0;font-size:15.5px;cursor:pointer}
+.sender input[type=checkbox]{width:20px;height:20px;flex:none;margin-top:2px;accent-color:#10b981}
+.sender input[type=text]{width:100%;margin-top:6px;background:var(--card2);color:var(--text);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-size:16px;font-family:var(--mono);outline:none}
+.golden{margin-top:12px;padding:12px 14px;border:1px solid rgba(16,185,129,.45);background:rgba(16,185,129,.08);border-radius:12px;color:#a7f3d0;font-size:15px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="toprow">
+    <h1 data-i18n="title">Meeting Link Scam Checker</h1>
+    <div class="lang" role="group" aria-label="Language">
+      <button id="lang-en" type="button">EN</button><button id="lang-el" type="button">Ελληνικά</button>
+    </div>
+  </div>
+  <div><span class="pill" data-i18n="tagline">Free • No wallet • Open source • Nothing leaves your browser</span></div>
+  <div class="sub" data-i18n="rdapNote">Works offline. Nothing is sent anywhere unless you click a lookup (domain age, VirusTotal, urlscan, WHOIS).</div>
+  <div class="credit"><span data-i18n="by">Built by</span> <a href="https://x.com/tzogirl" target="_blank" rel="noopener noreferrer">@tzogirl</a></div>
+</header>
+
+<section class="card">
+  <textarea id="input" spellcheck="false" data-i18n-ph="placeholder" placeholder="Paste the whole DM or just the link..."></textarea>
+  <div class="row">
+    <button class="primary" id="run" type="button" data-i18n="check">Check it</button>
+    <button id="clear" type="button" data-i18n="clear">Clear</button>
+    <button class="danger" id="dl" type="button" data-i18n="alreadyBtn">I already downloaded it</button>
+  </div>
+  <div class="samples">
+    <span class="lbl" data-i18n="examples">Examples</span>
+    <button class="sample" type="button" data-s="fake" data-i18n="exFake">Fake Huddle DM</button>
+    <button class="sample" type="button" data-s="real" data-i18n="exReal">Real zoom.us link</button>
+    <button class="sample" type="button" data-s="border" data-i18n="exBorder">Borderline example</button>
+  </div>
+</section>
+
+<details class="card sender" id="sender">
+  <summary data-i18n="senderH">The account looks legit? Check this too</summary>
+  <div class="sub" data-i18n="senderSub">Real, verified and old accounts get hacked, bought or renamed. Tick what applies:</div>
+  <label><input type="checkbox" id="s-refused"><span data-i18n="s_refused_l">I offered my own Google Meet/Zoom link and they refused or made an excuse</span></label>
+  <label><input type="checkbox" id="s-changed"><span data-i18n="s_changed_l">The account recently changed name/handle, or its old posts are about something else</span></label>
+  <label><input type="checkbox" id="s-theirlink"><span data-i18n="s_theirlink_l">They insist on THEIR platform, app or link</span></label>
+  <label><input type="checkbox" id="s-urgent"><span data-i18n="s_urgent_l">Flattery or urgency (“big audience”, “today only”, “quick, we're live soon”)</span></label>
+  <label><input type="checkbox" id="s-cold"><span data-i18n="s_cold_l">They contacted me first, I don't know them personally</span></label>
+  <label><input type="checkbox" id="s-nomutual"><span data-i18n="s_nomutual_l">No one I actually know has talked with this account</span></label>
+  <div class="mt"><span class="lbl" data-i18n="handleLbl">Their X handle (optional)</span>
+    <input type="text" id="handle" placeholder="@handle" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="links" id="hlinks"></div>
+  </div>
+  <div class="golden" id="golden"></div>
+</details>
+
+<div class="disc" id="disc"></div>
+
+<div id="results" aria-live="polite"></div>
+
+<footer>
+  <p data-i18n="footerNote">Nothing you paste is uploaded or stored. The checks run in your browser. A lookup button sends only the domain or link to that service (rdap.org, VirusTotal, urlscan.io, who.is), and only when you click it.</p>
+  <p><span data-i18n="by">Built by</span> <a href="https://x.com/tzogirl" target="_blank" rel="noopener noreferrer">@tzogirl</a> · <span data-i18n="openSource">Open source (MIT) · single HTML file</span></p>
+</footer>
+</div>
+
+<!-- Emergency checklist -->
+<div class="modal" id="emModal" role="dialog" aria-modal="true" aria-labelledby="emTitle">
+  <div class="panel em">
+    <h2 id="emTitle"></h2>
+    <div class="sub" id="emSub"></div>
+    <ol id="emList"></ol>
+    <button type="button" id="emClose" class="primary"></button>
+  </div>
+</div>
+<!-- Share card -->
+<div class="modal" id="shModal" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+  <div class="panel">
+    <h2 id="shTitle"></h2>
+    <img id="shImg" alt="Share card">
+    <div class="row">
+      <a class="btn" id="shDownload" download="meeting-link-scam-check.png" style="display:inline-block;padding:11px 16px;border-radius:10px;background:linear-gradient(180deg,#34d399,#10b981);color:#04130d;font-weight:700"></a>
+      <button type="button" id="shClose"></button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   Meeting Link Scam Checker - by @tzogirl (https://x.com/tzogirl)
+   Single file, vanilla JS, no dependencies. Everything runs in your browser.
+   EDIT THE LISTS BELOW to add domains / brands / phrases.
+   ===================================================================== */
+"use strict";
+
+/* ---- 1. OFFICIAL DOMAIN ALLOWLIST (exact domain or any subdomain of it) ---- */
+var OFFICIAL_DOMAINS = [
+  "zoom.us","zoom.com","meet.google.com","teams.microsoft.com","teams.live.com","huddle01.com",
+  "riverside.fm","streamyard.com","calendly.com","discord.com","discord.gg","discordapp.com",
+  "x.com","twitter.com","t.me","telegram.me","telegram.org"
+];
+/* Platforms where anyone can post content: official domain, but check WHO sent it */
+var USER_CONTENT_DOMAINS = ["x.com","twitter.com","t.me","telegram.me","discord.com","discord.gg","discordapp.com"];
+/* Legit, unrelated companies whose name happens to contain a brand keyword (no impersonation alert) */
+var BRAND_EXCEPTIONS = ["zoominfo.com","huddle.com"];
+
+/* ---- 2. BRAND KEYWORDS: if one appears inside a NON-official domain => impersonation ---- */
+var BRANDS = [
+  {kw:["huddle"], real:"huddle01.com"},
+  {kw:["zoom"], real:"zoom.us"},
+  {kw:["riverside"], real:"riverside.fm"},
+  {kw:["streamyard"], real:"streamyard.com"},
+  {kw:["calendly"], real:"calendly.com"},
+  {kw:["discord"], real:"discord.com"},
+  {kw:["telegram"], real:"telegram.org"},
+  {kw:["googlemeet","gmeet","google-meet","meet-google","meetgoogle","googlemeeting","google-meeting"], real:"meet.google.com"},
+  {kw:["msteams","ms-teams","microsoftteams","microsoft-teams","teams-microsoft","teamsmicrosoft","microsoft-team","teamsmeeting","teams-meeting","teams-meet","teams-live"], real:"teams.microsoft.com"}
+];
+
+/* ---- 3. SUSPICIOUS TLDs and their risk points ---- */
+var SUSPICIOUS_TLDS = {online:20,app:20,xyz:20,site:20,live:20,click:20,top:20,icu:20,info:15,pro:15,io:5};
+
+/* ---- 4. SOCIAL-ENGINEERING PHRASES (regex, points). Highlighted in red in the pasted text ---- */
+var PHRASES = [
+  {id:"download",   re:/\bdownload(?:s|ed|ing)?\b/gi,                              pts:8},
+  {id:"install",    re:/\binstall(?:s|ed|ing|ation)?\b/gi,                         pts:8},
+  {id:"ourapp",     re:/\bour app\b/gi,                                            pts:10},
+  {id:"desktop",    re:/\bdesktop (?:version|app|client)\b/gi,                     pts:10},
+  {id:"aitrans",    re:/\bai[- ]translat(?:ion|or|ions)\b/gi,                      pts:15},
+  {id:"fixaudio",   re:/\bfix(?:ing)? (?:your |the )?(?:audio|mic(?:rophone)?)\b/gi, pts:20},
+  {id:"paid",       re:/\bpaid (?:version|plan|upgrade)\b/gi,                      pts:15},
+  {id:"redirect",   re:/\bredirect(?:s|ed|ing)?\b/gi,                              pts:10},
+  {id:"update",     re:/\bupdate (?:is )?required\b|\brequired update\b/gi,        pts:12},
+  {id:"podcast",    re:/\bpodcasts?\b/gi,                                          pts:6},
+  {id:"interview",  re:/\binterviews?\b/gi,                                        pts:6},
+  {id:"sponsor",    re:/\bsponsor(?:ship|ships|ed)?\b/gi,                          pts:8},
+  {id:"ext",        re:/(?:^|[^\w.])((?:[\w-]+)?\.(?:dmg|exe|pkg|msi|zip|scr|app))(?![\w.-])/gi, pts:10, group:1},
+  /* Greek wording (same ids, so each idea is counted once whatever the language) */
+  {id:"download",   re:/κατ[εέ]β[αά][σζ][\p{L}]*/giu,                             pts:8},
+  {id:"install",    re:/εγκατ[αά]στ[\p{L}]*/giu,                                  pts:8},
+  {id:"ourapp",     re:/εφαρμογ[ήη] μας/giu,                                       pts:10},
+  {id:"desktop",    re:/(?:desktop|υπολογιστ[ήη]) (?:[εέ]κδοση|εφαρμογ[ήη])/giu,   pts:10},
+  {id:"aitrans",    re:/AI μετ[αά]φρασ[\p{L}]*|μετ[αά]φραση (?:με|σε|από) AI/giu, pts:15},
+  {id:"fixaudio",   re:/(?:διορθ|φτι[αά]ξ)[\p{L}]* (?:τον |το |τα )?(?:[ήη]χο|μικρ[οό]φωνο)/giu, pts:20},
+  {id:"paid",       re:/(?:πληρωμ[εέ]νη|premium) [εέ]κδοση|επ[ίι] πληρωμ[ήη]/giu,  pts:15},
+  {id:"redirect",   re:/ανακατε[υύ]θυν[\p{L}]*/giu,                               pts:10},
+  {id:"update",     re:/απαιτε[ίι]ται ενημ[εέ]ρωση|ν[εέ]α [εέ]κδοση/giu,           pts:12},
+  {id:"interview",  re:/συν[εέ]ντευξ[\p{L}]*/giu,                                 pts:6},
+  {id:"sponsor",    re:/χορηγ[\p{L}]*/giu,                                        pts:8}
+];
+var PHRASE_CAP = 40;                  /* max points phrases can add together */
+var PLAYBOOK_PTS = 25;                /* cold "podcast/interview/sponsor + join" invite */
+var EXEC_EXT = ["dmg","exe","pkg","msi","zip","scr","rar","bat","sh","ps1","app"];
+var SHORTENERS = ["bit.ly","tinyurl.com","t.co","rebrand.ly","is.gd","cutt.ly","shorturl.at"];
+var BARE_TLDS = ("com org net io us fm me gg ai dev co info pro biz link ly is nz so cc to tv club vip cloud tech store shop fun space website wtf lol page support help email gd ws " +
+                 "online app xyz site live click top icu buzz tk ru cn").split(" ");
+var TWO_PART_TLDS = ["co.uk","com.au","co.in","co.jp","com.br","co.nz","org.uk","com.tr"];
+
+/* ---- 5. VERDICT THRESHOLDS ---- */
+var MEDIUM_FROM = 25, HIGH_FROM = 60;
+
+/* ---- 6. RDAP ---- */
+var RDAP_URL = "https://rdap.org/domain/";
+var RDAP_TIMEOUT_MS = 5000;
+
+/* =====================================================================
+   Translations (English / Greek)
+   ===================================================================== */
+var PHRASE_NAMES = {
+  en:{download:"download",install:"install",ourapp:"“our app”",desktop:"“desktop version”",aitrans:"“AI translation”",fixaudio:"“fix your audio/mic”",paid:"“paid version”",redirect:"redirect",update:"“update required”",podcast:"podcast",interview:"interview",sponsor:"sponsorship",ext:"app/installer file"},
+  el:{download:"λήψη/download",install:"εγκατάσταση",ourapp:"«η εφαρμογή μας»",desktop:"«desktop έκδοση»",aitrans:"«AI μετάφραση»",fixaudio:"«διόρθωση ήχου/μικροφώνου»",paid:"«πληρωμένη έκδοση»",redirect:"ανακατεύθυνση",update:"«απαιτείται ενημέρωση»",podcast:"podcast",interview:"συνέντευξη",sponsor:"χορηγία",ext:"αρχείο εφαρμογής/εγκατάστασης"}
+};
+var I18N = {
+ en:{
+  title:"Meeting Link Scam Checker",
+  tagline:"Free • No wallet • Open source • Nothing leaves your browser",
+  rdapNote:"Works offline. Nothing is sent anywhere unless you click a lookup (domain age, VirusTotal, urlscan, WHOIS).",
+  by:"Built by", openSource:"Open source (MIT) · single HTML file",
+  placeholder:"Paste the whole DM or just the link...",
+  check:"Check it", clear:"Clear", alreadyBtn:"I already downloaded it",
+  examples:"Examples", exFake:"Fake Huddle DM", exReal:"Real zoom.us link", exBorder:"Borderline example",
+  disclaimer:"No tool catches everything. If someone you don't know asks you to download an app, don't.",
+  disclaimer2:"Only download meeting apps from their official domain, never from a link or redirect sent in a cold DM.",
+  footerNote:"Nothing you paste is uploaded or stored. The checks run in your browser. A lookup button sends only the domain or link to that service (rdap.org, VirusTotal, urlscan.io, who.is), and only when you click it.",
+  empty:"Paste a DM or a link first.",
+  LOW:"LOW RISK", MEDIUM:"MEDIUM RISK", HIGH:"HIGH RISK",
+  score:"Risk score", outOf:"/ 100",
+  head:{LOW:"No strong red flags found",MEDIUM:"Be careful. Verify before you click",HIGH:"Do NOT click, download or reply"},
+  yourMsg:"Your message (suspicious parts in red)", reasonsH:"Why", linksH:"Link checks (open in a new tab)",
+  vt:"VirusTotal", us:"urlscan.io", who:"WHOIS lookup",
+  ageLbl:"Domain age", checking:"Checking…", couldNot:"Could not check",
+  ageOld:function(p){return p.days+" days old (registered "+p.date+")"},
+  share:"Share result", copy:"Copy warning text", copied:"Warning text copied", copyFail:"Could not copy. Select the text manually.",
+  shareTitle:"Share card", download:"Download PNG", close:"Close",
+  tipHigh:"If this came from someone you don't know, block and report them. A real friend or colleague will confirm on another channel.",
+  emTitle:"I already downloaded it. Do this NOW",
+  emSub:"Act in this order. Speed matters more than perfection.",
+  em:[
+   "Disconnect that computer from the internet (turn off Wi-Fi, unplug the cable).",
+   "From a DIFFERENT, clean device, create a new wallet and move your funds there immediately.",
+   "From the clean device, change passwords (email first, then exchanges, X, Telegram, Discord) and log out all sessions.",
+   "Treat everything saved in that browser (passwords, cookies, wallet extensions) as stolen.",
+   "Reinstall the OS or have the machine checked before using it again.",
+   "Report the account on X/Telegram."
+  ],
+  r:{
+   official:function(p){return "Domain "+p.host+" is an official domain ("+p.real+")."},
+   userContent:function(p){return "Official platform, but anyone can post links there. Check WHO sent "+p.host+" and whether you know them."},
+   fakeSub:function(p){return "Domain "+p.host+" is NOT official. The official name "+p.real+" is only part of a longer, different domain (the real domain is "+p.reg+")."},
+   brand:function(p){return "Domain "+p.host+" is NOT official. The real one is "+p.real+"."},
+   lev:function(p){return "Domain "+p.host+" is only "+p.d+" character"+(p.d>1?"s":"")+" away from the official "+p.real+" (lookalike / typosquat)."},
+   homoglyph:function(p){return "Domain "+p.host+" uses look-alike characters (such as 0/o, 1/l, rn/m) to imitate "+p.real+"."},
+   puny:function(p){return "Domain "+p.host+" uses punycode / non-Latin characters (shown as "+p.uni+"), a classic impersonation trick."},
+   punyReal:function(p){return "It imitates "+p.real+"."},
+   tld:function(p){return "Ending ."+p.tld+" is cheap and common in scam domains."+(p.tld==="io"?" (low weight)":"")},
+   exe:function(p){return "The link points straight to a ."+p.ext+" file. Do not open it."},
+   ip:function(p){return p.host+" is a raw IP address. Real meeting services use domain names."},
+   short:function(p){return p.host+" is a link shortener, so the real destination is hidden."},
+   notAllow:function(p){return p.host+" is not on the official allowlist. Verify it independently before trusting it."},
+   ageNew:function(p){return "Domain "+p.reg+" was registered only "+p.days+" days ago ("+p.date+"). Brand-new domains are a major scam signal."},
+   ageYoung:function(p){return "Domain "+p.reg+" is fairly new ("+p.days+" days old, registered "+p.date+")."},
+   phrases:function(p){return "Social-engineering wording found: "+p.list+"."},
+   playbook:function(){return "Cold invite pattern (podcast / interview / sponsorship + “join”). Scammers often send NO link in the first DM; the fake app or download comes after you reply."},
+   playbookDl:function(){return "A cold invite that asks you to download or install an app. This is exactly how the fake meeting-app scam works. Real Zoom/Meet/Huddle01/Riverside calls open from the official site."},
+   seed:function(){return "Mentions a seed phrase / private key. Nobody legitimate ever needs it."},
+   clean:function(){return "No red flags found by these checks. That is not a guarantee."},
+   noLink:function(){return "No link found in the text, so only the wording was checked."}
+  },
+  warnHigh:"SCAM WARNING", warnMed:"Suspicious", warnLow:"Looks OK",
+  warnText:function(p){return "⚠️ "+p.verdict+" ("+p.score+"/100): "+(p.def?p.def+" ":"")+"— "+p.why+" Never click links or download apps sent by strangers. Checked with Meeting Link Scam Checker by @tzogirl"},
+  cardCaption:"Suspicious link (defanged)", cardNoLink:"(no link in message)", cardSafe:"Never click links from strangers"
+ },
+ el:{
+  title:"Meeting Link Scam Checker",
+  tagline:"Δωρεάν • Χωρίς πορτοφόλι • Ανοιχτός κώδικας • Τίποτα δεν φεύγει από τον browser σου",
+  rdapNote:"Δουλεύει offline. Τίποτα δεν στέλνεται πουθενά, εκτός αν πατήσεις κάποιον έλεγχο (ηλικία domain, VirusTotal, urlscan, WHOIS).",
+  by:"Δημιουργός", openSource:"Ανοιχτός κώδικας (MIT) · ένα μόνο αρχείο HTML",
+  placeholder:"Επικόλλησε ολόκληρο το μήνυμα ή μόνο τον σύνδεσμο...",
+  check:"Έλεγξε", clear:"Καθαρισμός", alreadyBtn:"Το κατέβασα ήδη",
+  examples:"Παραδείγματα", exFake:"Ψεύτικο Huddle DM", exReal:"Πραγματικός σύνδεσμος zoom.us", exBorder:"Οριακό παράδειγμα",
+  disclaimer:"Κανένα εργαλείο δεν πιάνει τα πάντα. Αν κάποιος που δεν γνωρίζεις σου ζητήσει να κατεβάσεις μια εφαρμογή, μην το κάνεις.",
+  disclaimer2:"Κατέβαζε εφαρμογές meeting μόνο από το επίσημο domain τους, ποτέ από σύνδεσμο ή ανακατεύθυνση που στάλθηκε σε άγνωστο DM.",
+  footerNote:"Τίποτα από όσα επικολλάς δεν ανεβαίνει ή αποθηκεύεται. Οι έλεγχοι γίνονται στον browser σου. Ένα κουμπί ελέγχου στέλνει μόνο το domain ή το link στη συγκεκριμένη υπηρεσία (rdap.org, VirusTotal, urlscan.io, who.is), και μόνο όταν το πατήσεις.",
+  empty:"Επικόλλησε πρώτα ένα μήνυμα ή έναν σύνδεσμο.",
+  LOW:"ΧΑΜΗΛΟΣ ΚΙΝΔΥΝΟΣ", MEDIUM:"ΜΕΤΡΙΟΣ ΚΙΝΔΥΝΟΣ", HIGH:"ΥΨΗΛΟΣ ΚΙΝΔΥΝΟΣ",
+  score:"Βαθμός κινδύνου", outOf:"/ 100",
+  head:{LOW:"Δεν βρέθηκαν ισχυρά προειδοποιητικά σημάδια",MEDIUM:"Πρόσεχε. Επιβεβαίωσε πριν πατήσεις",HIGH:"ΜΗΝ πατήσεις, κατεβάσεις ή απαντήσεις"},
+  yourMsg:"Το μήνυμά σου (τα ύποπτα σημεία με κόκκινο)", reasonsH:"Γιατί", linksH:"Έλεγχοι συνδέσμου (ανοίγουν σε νέα καρτέλα)",
+  vt:"VirusTotal", us:"urlscan.io", who:"Αναζήτηση WHOIS",
+  ageLbl:"Ηλικία domain", checking:"Έλεγχος…", couldNot:"Δεν ήταν δυνατός ο έλεγχος",
+  ageOld:function(p){return p.days+" ημερών (εγγραφή "+p.date+")"},
+  share:"Κοινοποίηση αποτελέσματος", copy:"Αντιγραφή προειδοποίησης", copied:"Το κείμενο αντιγράφηκε", copyFail:"Δεν ήταν δυνατή η αντιγραφή. Επίλεξε το κείμενο χειροκίνητα.",
+  shareTitle:"Κάρτα κοινοποίησης", download:"Λήψη PNG", close:"Κλείσιμο",
+  tipHigh:"Αν το έστειλε κάποιος που δεν γνωρίζεις, μπλόκαρέ τον και κάνε αναφορά. Ένας πραγματικός φίλος ή συνάδελφος θα το επιβεβαιώσει από άλλο κανάλι.",
+  emTitle:"Το κατέβασα ήδη. Κάνε ΤΩΡΑ τα εξής",
+  emSub:"Ακολούθησε τη σειρά. Η ταχύτητα μετράει περισσότερο από την τελειότητα.",
+  em:[
+   "Αποσύνδεσε αυτόν τον υπολογιστή από το διαδίκτυο (κλείσε το Wi-Fi, βγάλε το καλώδιο).",
+   "Από ΑΛΛΗ, καθαρή συσκευή, φτιάξε νέο πορτοφόλι και μετέφερε αμέσως εκεί τα κεφάλαιά σου.",
+   "Από την καθαρή συσκευή, άλλαξε κωδικούς (πρώτα email, μετά exchanges, X, Telegram, Discord) και αποσύνδεσε όλες τις συνεδρίες.",
+   "Θεώρησε ό,τι ήταν αποθηκευμένο σε εκείνον τον browser (κωδικοί, cookies, extensions πορτοφολιού) κλεμμένο.",
+   "Κάνε επανεγκατάσταση του λειτουργικού ή δώσε το μηχάνημα για έλεγχο πριν το ξαναχρησιμοποιήσεις.",
+   "Κάνε αναφορά του λογαριασμού στο X/Telegram."
+  ],
+  r:{
+   official:function(p){return "Το domain "+p.host+" είναι επίσημο ("+p.real+")."},
+   userContent:function(p){return "Επίσημη πλατφόρμα, αλλά οποιοσδήποτε μπορεί να αναρτήσει συνδέσμους εκεί. Έλεγξε ΠΟΙΟΣ έστειλε το "+p.host+" και αν τον γνωρίζεις."},
+   fakeSub:function(p){return "Το domain "+p.host+" ΔΕΝ είναι επίσημο. Το επίσημο όνομα "+p.real+" είναι μόνο μέρος ενός μεγαλύτερου, διαφορετικού domain (το πραγματικό domain είναι "+p.reg+")."},
+   brand:function(p){return "Το domain "+p.host+" ΔΕΝ είναι επίσημο. Το πραγματικό είναι "+p.real+"."},
+   lev:function(p){return "Το domain "+p.host+" απέχει μόλις "+p.d+" χαρακτήρ"+(p.d>1?"ες":"α")+" από το επίσημο "+p.real+" (παραπλανητικό / typosquat)."},
+   homoglyph:function(p){return "Το domain "+p.host+" χρησιμοποιεί όμοιους χαρακτήρες (π.χ. 0/o, 1/l, rn/m) για να μιμηθεί το "+p.real+"."},
+   puny:function(p){return "Το domain "+p.host+" χρησιμοποιεί punycode / μη λατινικούς χαρακτήρες (εμφανίζεται ως "+p.uni+"), κλασικό κόλπο μίμησης."},
+   punyReal:function(p){return "Μιμείται το "+p.real+"."},
+   tld:function(p){return "Η κατάληξη ."+p.tld+" είναι φθηνή και συνηθισμένη σε domains απάτης."+(p.tld==="io"?" (χαμηλό βάρος)":"")},
+   exe:function(p){return "Ο σύνδεσμος οδηγεί απευθείας σε αρχείο ."+p.ext+". Μην το ανοίξεις."},
+   ip:function(p){return "Το "+p.host+" είναι απλή διεύθυνση IP. Οι πραγματικές υπηρεσίες meeting χρησιμοποιούν domains."},
+   short:function(p){return "Το "+p.host+" είναι συντομευτής συνδέσμων, άρα ο πραγματικός προορισμός κρύβεται."},
+   notAllow:function(p){return "Το "+p.host+" δεν είναι στη λίστα επίσημων domains. Επιβεβαίωσέ το ανεξάρτητα πριν το εμπιστευτείς."},
+   ageNew:function(p){return "Το domain "+p.reg+" καταχωρήθηκε μόλις πριν "+p.days+" ημέρες ("+p.date+"). Τα ολοκαίνουργια domains είναι μεγάλο σήμα απάτης."},
+   ageYoung:function(p){return "Το domain "+p.reg+" είναι σχετικά νέο ("+p.days+" ημερών, εγγραφή "+p.date+")."},
+   phrases:function(p){return "Βρέθηκε διατύπωση κοινωνικής μηχανικής: "+p.list+"."},
+   playbook:function(){return "Μοτίβο ψυχρής πρόσκλησης (podcast / συνέντευξη / χορηγία + «συμμετοχή»). Οι απατεώνες συχνά ΔΕΝ στέλνουν σύνδεσμο στο πρώτο μήνυμα· η ψεύτικη εφαρμογή έρχεται αφού απαντήσεις."},
+   playbookDl:function(){return "Ψυχρή πρόσκληση που σου ζητά να κατεβάσεις ή να εγκαταστήσεις εφαρμογή. Ακριβώς έτσι δουλεύει η απάτη με τις ψεύτικες εφαρμογές meeting. Οι πραγματικές κλήσεις Zoom/Meet/Huddle01/Riverside ανοίγουν από το επίσημο site."},
+   seed:function(){return "Αναφέρει seed phrase / ιδιωτικό κλειδί. Κανείς νόμιμος δεν το χρειάζεται ποτέ."},
+   clean:function(){return "Δεν βρέθηκαν προειδοποιητικά σημάδια από αυτούς τους ελέγχους. Αυτό δεν αποτελεί εγγύηση."},
+   noLink:function(){return "Δεν βρέθηκε σύνδεσμος στο κείμενο, οπότε ελέγχθηκε μόνο η διατύπωση."}
+  },
+  warnHigh:"ΠΡΟΕΙΔΟΠΟΙΗΣΗ ΑΠΑΤΗΣ", warnMed:"Ύποπτο", warnLow:"Φαίνεται εντάξει",
+  warnText:function(p){return "⚠️ "+p.verdict+" ("+p.score+"/100): "+(p.def?p.def+" ":"")+"— "+p.why+" Μην πατάς συνδέσμους και μην κατεβάζεις εφαρμογές από αγνώστους. Έλεγχος με Meeting Link Scam Checker από @tzogirl"},
+  cardCaption:"Ύποπτος σύνδεσμος (defanged)", cardNoLink:"(χωρίς σύνδεσμο στο μήνυμα)", cardSafe:"Μην πατάς συνδέσμους από αγνώστους"
+ }
+};
+
+/* ---- 7. SENDER CHECK: answers that raise the risk even if the account looks legit ---- */
+var SENDER = [
+  {k:"refused",  pts:45, sev:"high"},
+  {k:"changed",  pts:25, sev:"med"},
+  {k:"theirlink",pts:10, sev:"med"},
+  {k:"urgent",   pts:10, sev:"med"},
+  {k:"cold",     pts:10, sev:"low"},
+  {k:"nomutual", pts:5,  sev:"low"}
+];
+
+/* ---- extra translations (merged into I18N below) ---- */
+var I18N_EXTRA = {
+ en:{
+  senderH:"The account looks legit? Check this too",
+  senderSub:"Real, verified and old accounts get hacked, bought or renamed. Tick what applies:",
+  s_refused_l:"I offered my own Google Meet/Zoom link and they refused or made an excuse",
+  s_changed_l:"The account recently changed name/handle, or its old posts are about something else",
+  s_theirlink_l:"They insist on THEIR platform, app or link",
+  s_urgent_l:"Flattery or urgency (“big audience”, “today only”, “quick, we're live soon”)",
+  s_cold_l:"They contacted me first, I don't know them personally",
+  s_nomutual_l:"No one I actually know has talked with this account",
+  handleLbl:"Their X handle (optional)",
+  hProfile:"Open profile (tap the join date: “About this account”)", hSearch:"Search X for scam reports",
+  golden:"<b>The 10-second test:</b> reply “Let's use my Google Meet link instead” and send your own meet.google.com link. A real host says yes. A scammer finds an excuse (AI translation, “our studio”, recording quality). This works even when the account is real but hacked.",
+  copyLink:"Copy result link",
+  ageBtn:"Check domain age", ageBtnNote:"sends only the domain name to rdap.org", linkCopied:"Link copied. Anyone who opens it sees this result",
+  r:{
+   legitAcc:function(){return "A verified, old or popular account does NOT mean it's safe: accounts get hacked, bought or renamed. Judge the request, not the profile."},
+   s_refused:function(){return "They refused your own official meeting link. This is the strongest sign of this scam: they need you on THEIR app."},
+   s_changed:function(){return "Recent name/handle change or unrelated old posts: typical of hacked or bought accounts."},
+   s_theirlink:function(){return "They insist on their own platform/app/link instead of a standard one."},
+   s_urgent:function(){return "Flattery or time pressure, used to make you skip checks."},
+   s_cold:function(){return "Cold contact from someone you don't know personally."},
+   s_nomutual:function(){return "No one you actually know has interacted with this account."}
+  },
+
+ },
+ el:{
+  senderH:"Ο λογαριασμός φαίνεται αξιόπιστος; Έλεγξε και αυτά",
+  senderSub:"Αληθινοί, verified και παλιοί λογαριασμοί χακάρονται, πουλιούνται ή αλλάζουν όνομα. Τσέκαρε ό,τι ισχύει:",
+  s_refused_l:"Πρότεινα το δικό μου Google Meet/Zoom link και αρνήθηκαν ή βρήκαν δικαιολογία",
+  s_changed_l:"Ο λογαριασμός άλλαξε πρόσφατα όνομα/handle ή τα παλιά του posts είναι για κάτι άσχετο",
+  s_theirlink_l:"Επιμένουν στη ΔΙΚΗ ΤΟΥΣ πλατφόρμα, εφαρμογή ή link",
+  s_urgent_l:"Κολακεία ή βιασύνη («μεγάλο κοινό», «μόνο σήμερα», «γρήγορα, βγαίνουμε live»)",
+  s_cold_l:"Μου έστειλαν πρώτοι, δεν τους ξέρω προσωπικά",
+  s_nomutual_l:"Κανείς που ξέρω πραγματικά δεν έχει μιλήσει με αυτόν τον λογαριασμό",
+  handleLbl:"Το handle τους στο X (προαιρετικό)",
+  hProfile:"Άνοιγμα προφίλ (πάτα την ημερομηνία εγγραφής: «Σχετικά με αυτόν τον λογαριασμό»)", hSearch:"Αναζήτηση στο X για αναφορές απάτης",
+  golden:"<b>Το τεστ των 10 δευτερολέπτων:</b> απάντα «Ας χρησιμοποιήσουμε το δικό μου Google Meet link» και στείλε δικό σου meet.google.com. Ένας πραγματικός host λέει «οκ». Ένας απατεώνας βρίσκει δικαιολογία (AI μετάφραση, «το studio μας», ποιότητα ηχογράφησης). Δουλεύει ακόμα κι αν ο λογαριασμός είναι αληθινός αλλά χακαρισμένος.",
+  copyLink:"Αντιγραφή link αποτελέσματος",
+  ageBtn:"Έλεγχος ηλικίας domain", ageBtnNote:"στέλνει μόνο το όνομα του domain στο rdap.org", linkCopied:"Το link αντιγράφηκε. Όποιος το ανοίξει βλέπει αυτό το αποτέλεσμα",
+  r:{
+   legitAcc:function(){return "Ένας verified, παλιός ή δημοφιλής λογαριασμός ΔΕΝ σημαίνει ότι είναι ασφαλές: οι λογαριασμοί χακάρονται, πουλιούνται ή αλλάζουν όνομα. Κρίνε το αίτημα, όχι το προφίλ."},
+   s_refused:function(){return "Αρνήθηκαν το δικό σου επίσημο link. Είναι το πιο δυνατό σημάδι αυτής της απάτης: χρειάζονται να μπεις στη ΔΙΚΗ ΤΟΥΣ εφαρμογή."},
+   s_changed:function(){return "Πρόσφατη αλλαγή ονόματος/handle ή άσχετα παλιά posts: τυπικό σε χακαρισμένους ή αγορασμένους λογαριασμούς."},
+   s_theirlink:function(){return "Επιμένουν στη δική τους πλατφόρμα/εφαρμογή/link αντί για μια γνωστή."},
+   s_urgent:function(){return "Κολακεία ή πίεση χρόνου, για να παραλείψεις τους ελέγχους."},
+   s_cold:function(){return "Ψυχρή επαφή από κάποιον που δεν ξέρεις προσωπικά."},
+   s_nomutual:function(){return "Κανείς που ξέρεις πραγματικά δεν έχει αλληλεπιδράσει με αυτόν τον λογαριασμό."}
+  },
+
+ }
+};
+["en","el"].forEach(function(l){
+  var x=I18N_EXTRA[l];
+  Object.keys(x).forEach(function(k){if(k!=="r")I18N[l][k]=x[k]});
+  Object.keys(x.r).forEach(function(k){I18N[l].r[k]=x.r[k]});
+});
+
+var SAMPLES = {
+  fake:"gm! would you be up for joining our Web3 podcast? We're looking for guests. Please install our app (desktop version) to join. If it redirects you to the paid version, that's for the AI translation: https://huddle01.online/join/studio-app.dmg",
+  real:"https://us02web.zoom.us/j/84012345678",
+  border:"Hi! Quick interview about a sponsorship for your channel, you can join the call here: https://mycompanycalls.io/room/42"
+};
+
+/* =====================================================================
+   Helpers
+   ===================================================================== */
+var $ = function(id){return document.getElementById(id)};
+var lang = "en";
+try{ lang = (localStorage.getItem("mlsc-lang")) || ((navigator.language||"").toLowerCase().indexOf("el")===0?"el":"en"); }catch(e){ lang = (navigator.language||"").toLowerCase().indexOf("el")===0?"el":"en"; }
+function T(){return I18N[lang]}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+
+/* Levenshtein edit distance (insert / delete / substitute, plus adjacent swap) */
+function lev(a,b){
+  var m=a.length,n=b.length,d=[],i,j;
+  for(i=0;i<=m;i++){d[i]=[i]}
+  for(j=0;j<=n;j++){d[0][j]=j}
+  for(i=1;i<=m;i++)for(j=1;j<=n;j++){
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+  }
+  return d[m][n];
+}
+/* Punycode decoder (RFC 3492) so xn-- labels can be shown as Unicode */
+function adapt(delta,num,first){delta=first?Math.floor(delta/700):delta>>1;delta+=Math.floor(delta/num);var k=0;while(delta>455){delta=Math.floor(delta/35);k+=36}return k+Math.floor(36*delta/(delta+38))}
+function punyDecode(s){
+  var out=[],b=s.lastIndexOf("-"),j,i=0,n=128,bias=72,idx;
+  if(b<0)b=0;
+  for(j=0;j<b;j++)out.push(s.charCodeAt(j));
+  idx=b>0?b+1:0;
+  while(idx<s.length){
+    var oldi=i,w=1,k=36;
+    for(;;k+=36){
+      if(idx>=s.length)return null;
+      var c=s.charCodeAt(idx++),digit;
+      if(c>=48&&c<58)digit=c-22;else if(c>=65&&c<91)digit=c-65;else if(c>=97&&c<123)digit=c-97;else return null;
+      i+=digit*w;
+      var t=k<=bias?1:k>=bias+26?26:k-bias;
+      if(digit<t)break;
+      w*=36-t;
+    }
+    var len=out.length+1;
+    bias=adapt(i-oldi,len,oldi===0);
+    n+=Math.floor(i/len);i%=len;
+    out.splice(i++,0,n);
+  }
+  try{return String.fromCodePoint.apply(null,out)}catch(e){return null}
+}
+function decodeHost(host){return host.split(".").map(function(l){return l.indexOf("xn--")===0?(punyDecode(l.slice(4))||l):l}).join(".")}
+/* Homoglyph "skeleton": map look-alike characters to a canonical form */
+var CONF={"а":"a","е":"e","о":"o","р":"p","с":"c","у":"y","х":"x","і":"i","ѕ":"s","ј":"j","ԁ":"d","ӏ":"l","һ":"h","ο":"o","α":"a","ν":"v","ρ":"p","ι":"i","ɡ":"g","ɑ":"a","ı":"i","ℓ":"l","ո":"n","ս":"u"};
+function skeleton(s){
+  s=s.toLowerCase().split("").map(function(ch){return CONF[ch]||ch}).join("");
+  s=s.normalize("NFKD").replace(/[\u0300-\u036f]/g,"");
+  return s.replace(/rn/g,"m").replace(/vv/g,"w").replace(/cl/g,"d").replace(/[il1|]/g,"l").replace(/0/g,"o");
+}
+function registrable(host){
+  var p=host.split("."); if(p.length<=2)return host;
+  var l2=p.slice(-2).join(".");
+  return TWO_PART_TLDS.indexOf(l2)>-1?p.slice(-3).join("."):l2;
+}
+function isOfficial(host){
+  return OFFICIAL_DOMAINS.some(function(d){return host===d||host.slice(-(d.length+1))==="."+d});
+}
+function officialFor(label){ /* official domain whose registrable label equals label */
+  return OFFICIAL_DOMAINS.filter(function(d){return registrable(d).split(".")[0]===label})[0];
+}
+var OFFICIAL_LABELS = (function(){var o=[];OFFICIAL_DOMAINS.forEach(function(d){var l=registrable(d).split(".")[0];if(l.length>=4&&o.indexOf(l)<0)o.push(l)});return o})();
+
+/* Defang a host / URL so it can never be clicked: hxxps://huddle01[.]online */
+function defang(scheme,host){
+  var sc=(scheme||"https").replace(/^http/i,"hxxp");
+  return sc+"://"+host.replace(/\./g,"[.]");
+}
+
+/* =====================================================================
+   Extraction: find every URL / domain in the pasted text (with positions)
+   ===================================================================== */
+function extract(raw){
+  var found=[], masked=raw, m;
+  function add(start,text,bare){
+    var cleaned=text.replace(/[.,;:!?)\]]+$/,"");
+    var end=start+cleaned.length;
+    var norm=cleaned.replace(/^hxxp/i,"http").replace(/\[\.\]|\(\.\)|\[dot\]/gi,".");
+    var full=/^https?:\/\//i.test(norm)?norm:"http://"+norm;
+    try{
+      var U=new URL(full);
+      found.push({start:start,end:end,text:cleaned,host:U.hostname.toLowerCase().replace(/\.$/,"").replace(/^www\./,""),path:(U.pathname+U.search).toLowerCase(),scheme:/^https?:/i.test(norm)?U.protocol.replace(":",""):"https"});
+    }catch(e){return}
+    masked=masked.slice(0,start)+new Array(end-start+1).join(" ")+masked.slice(end);
+  }
+  var urlRe=/\b(?:hxxps?|https?):\/\/[^\s<>"')\]]+|\bwww\.[^\s<>"')\]]+/gi;
+  while((m=urlRe.exec(raw))){add(m.index,m[0],false)}
+  var bareRe=/(?:^|[^\w@.\/-])((?:[^\s\/.,;:!?()<>"'@\[\]]+(?:\[\.\]|\.))+([a-z]{2,24}|xn--[a-z0-9-]+)(?:\/[^\s]*)?)/gi;
+  var s2=masked;
+  while((m=bareRe.exec(s2))){
+    var tld=m[2].toLowerCase(), cand=m[1], start=m.index+m[0].length-cand.length;
+    if(BARE_TLDS.indexOf(tld)>-1||tld.indexOf("xn--")===0||SHORTENERS.some(function(s){return cand.toLowerCase().indexOf(s)===0})){add(start,cand,true)}
+  }
+  found.sort(function(a,b){return a.start-b.start});
+  return {urls:found,masked:masked};
+}
+
+/* =====================================================================
+   Analysis: returns {score, level, reasons[], hosts[], ranges[]}
+   rdap: map of registrable domain -> {state:"ok",date:Date}|{state:"fail"}
+   ===================================================================== */
+function analyse(raw,rdap){
+  var ex=extract(raw), reasons=[], hosts=[], ranges=[], textPts=0, hostPts=0;
+  var seen={};
+  /* ---- per URL / domain ---- */
+  ex.urls.forEach(function(u){
+    var host=u.host,key=host;
+    var official=isOfficial(host);
+    var info={host:host,url:u.text,scheme:u.scheme,official:official,pts:0,reg:registrable(host)};
+    ranges.push({start:u.start,end:u.end,cls:official?"hl-ok":"hl"});
+    if(seen[key]){return} seen[key]=info;
+    var pts=0, flagged=false, tld=host.split(".").pop(), reg=info.reg, label=reg.split(".")[0];
+    var ext=(u.path.split("?")[0].split(".").pop()||"");
+    var hasExt=u.path.split("?")[0].indexOf(".")>-1&&EXEC_EXT.indexOf(ext)>-1;
+    var isIp=/^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+    function R(sev,k,p,pt){reasons.push({sev:sev,k:k,p:p});pts+=pt||0}
+    if(official){
+      R("ok","official",{host:host,real:OFFICIAL_DOMAINS.filter(function(d){return host===d||host.slice(-(d.length+1))==="."+d})[0]},0);
+      if(USER_CONTENT_DOMAINS.some(function(d){return host===d||host.slice(-(d.length+1))==="."+d})) R("info","userContent",{host:host},0);
+    } else {
+      var exc=BRAND_EXCEPTIONS.indexOf(reg)>-1; /* known legit look-alike company: skip impersonation checks */
+      var uni=decodeHost(host), hasPuny=host.indexOf("xn--")>-1, nonAscii=/[^\x00-\x7f]/.test(uni);
+      var uniLabel=(uni.split(".").slice(-2,-1)[0]||"");
+      var sk=skeleton(uniLabel), homoOf=null;
+      OFFICIAL_LABELS.forEach(function(o){if(!homoOf&&sk===skeleton(o)&&uniLabel!==o)homoOf=o});
+      /* 1. punycode / unicode */
+      if(hasPuny||nonAscii){
+        flagged=true;
+        R("high","puny",{host:host,uni:uni},60);
+        if(homoOf)R("high","punyReal",{real:officialFor(homoOf)||homoOf},10);
+      }
+      /* 2. official domain used as a fake subdomain, e.g. zoom.us.login-meet.app */
+      if(!flagged){
+        var fs=OFFICIAL_DOMAINS.filter(function(d){return host.indexOf("."+d+".")>-1||host.indexOf(d+".")===0})[0];
+        if(fs){flagged=true;R("high","fakeSub",{host:host,real:fs,reg:reg},60)}
+      }
+      /* 3. brand name inside a non-official domain */
+      if(!flagged&&!exc){
+        var br=null,hit=null;
+        BRANDS.forEach(function(b){b.kw.forEach(function(k){if(!br&&host.indexOf(k)>-1){br=b;hit=k}})});
+        if(br){flagged=true;R("high","brand",{host:host,real:br.real,brand:hit},60)}
+      }
+      /* 4. homoglyph / digit swaps (0/o, 1/l, rn/m ...) */
+      if(!flagged&&!exc&&homoOf){flagged=true;R("high","homoglyph",{host:host,real:officialFor(homoOf)||homoOf},60)}
+      /* 5. Levenshtein distance to an official domain */
+      if(!flagged&&!exc){
+        var best=null;
+        OFFICIAL_DOMAINS.forEach(function(o){
+          var ro=registrable(o);
+          [[reg,ro,o],[host,o,o]].forEach(function(pair){
+            var a=pair[0],b=pair[1];
+            if(a===b||a.length<5||b.length<7)return;           /* too short to compare safely */
+            var d=lev(a,b), lim=b.length>=10?2:1;               /* <=2 for long names, <=1 for short ones */
+            if(d>=1&&d<=lim&&(!best||d<best.d))best={d:d,real:pair[2]};
+          });
+        });
+        if(best){flagged=true;R("high","lev",{host:host,d:best.d,real:best.real},60)}
+      }
+      /* suspicious TLD */
+      if(SUSPICIOUS_TLDS[tld]!==undefined){R(SUSPICIOUS_TLDS[tld]>=20?"med":"low","tld",{tld:tld},SUSPICIOUS_TLDS[tld])}
+      if(isIp)R("high","ip",{host:host},40);
+      if(SHORTENERS.indexOf(host)>-1)R("med","short",{host:host},25);
+      if(!flagged&&!isIp&&SHORTENERS.indexOf(host)<0)R("low","notAllow",{host:host},10);
+      /* domain age (RDAP) */
+      var r=rdap&&rdap[reg];
+      if(r&&r.state==="ok"){
+        var days=Math.floor((Date.now()-r.date.getTime())/86400000), ds=r.date.toISOString().slice(0,10);
+        info.age={days:days,date:ds};
+        if(days<30)R("high","ageNew",{reg:reg,days:days,date:ds},50);
+        else if(days<180)R("med","ageYoung",{reg:reg,days:days,date:ds},25);
+      } else if(r&&r.state==="fail"){info.age={fail:true}}
+      else if(r&&r.state==="loading"){info.age={loading:true}}
+      else if(!isIp){info.age={pending:true}}
+    }
+    if(hasExt){R("high","exe",{ext:ext},50)}
+    info.pts=pts; hostPts=Math.max(hostPts,pts);
+    hosts.push(info);
+  });
+
+  /* ---- wording in the pasted text (URLs masked out) ---- */
+  var t=ex.masked, found=[], phrasePts=0, byId={};
+  PHRASES.forEach(function(ph){
+    ph.re.lastIndex=0; var m;
+    while((m=ph.re.exec(t))){
+      var s=m.index, txt=m[0];
+      if(ph.group){var g=m[ph.group];s=m.index+m[0].indexOf(g);txt=g}
+      if(!byId[ph.id]){byId[ph.id]=true;phrasePts+=ph.pts;found.push(ph.id)}
+      ranges.push({start:s,end:s+txt.length,cls:"hl"});
+      if(m[0].length===0)ph.re.lastIndex++;
+    }
+  });
+  phrasePts=Math.min(PHRASE_CAP,phrasePts);
+  var lower=t.toLowerCase();
+  var invite=/\b(podcasts?|interviews?|sponsor\w*|ama|twitter space|x space)\b|συν[εέ]ντευξ|χορηγ/.test(lower);
+  var ask=/\b(join\w*|guests?|invite\w*|would you|looking for|opportunity|collab\w*)\b|θα ?ήθελες|θες να|θέλεις να|συμμετ[εέο]|καλεσμ[εέ]ν|προσκαλ|πρόσκληση|ψ[αά]χνουμε|συνεργασ/.test(lower);
+  if(invite&&ask){reasons.push({sev:"high",k:"playbook",p:{}});textPts+=PLAYBOOK_PTS}
+  /* cold invite + "download / install our app" = the exact fake-meeting-app scam */
+  if(invite&&(byId.download||byId.install||byId.ourapp||byId.desktop)){reasons.push({sev:"high",k:"playbookDl",p:{}});textPts+=20}
+  if(/seed ?phrase|recovery phrase|private key|mnemonic|12[- ]word|24[- ]word|φρ[αά]ση ανάκτησης|ιδιωτικ[οό] κλειδ[ίι]|λ[εέ]ξεις ανάκτησης|12 λ[εέ]ξεις|24 λ[εέ]ξεις/.test(lower)){reasons.push({sev:"high",k:"seed",p:{}});textPts+=60}
+  if(found.length){reasons.push({sev:"med",k:"phrases",p:{ids:found}});textPts+=phrasePts}
+  if(!ex.urls.length&&raw.trim()){reasons.push({sev:"info",k:"noLink",p:{}})}
+  /* sender check (works even when the account looks legit) */
+  senderState().forEach(function(s){reasons.push({sev:s.sev,k:"s_"+s.k,p:{}});textPts+=s.pts});
+  reasons.push({sev:"info",k:"legitAcc",p:{}});
+
+  var score=Math.min(100,hostPts+textPts);
+  if(!reasons.some(function(r){return r.sev==="high"||r.sev==="med"||r.sev==="low"})&&score===0)reasons.push({sev:"ok",k:"clean",p:{}});
+  var level=score>=HIGH_FROM?"HIGH":score>=MEDIUM_FROM?"MEDIUM":"LOW";
+  var order={high:0,med:1,low:2,info:3,ok:4};
+  reasons.sort(function(a,b){return order[a.sev]-order[b.sev]});
+  return {score:score,level:level,reasons:reasons,hosts:hosts,ranges:ranges,raw:raw};
+}
+
+/* =====================================================================
+   RDAP domain age (optional network request, 5s timeout)
+   ===================================================================== */
+function rdapLookup(domain){
+  var ctl=("AbortController" in window)?new AbortController():null;
+  var timer=setTimeout(function(){if(ctl)ctl.abort()},RDAP_TIMEOUT_MS);
+  return fetch(RDAP_URL+encodeURIComponent(domain),{headers:{"Accept":"application/rdap+json"},signal:ctl?ctl.signal:undefined,referrerPolicy:"no-referrer",credentials:"omit"})
+   .then(function(res){clearTimeout(timer);if(!res.ok)return {state:"fail"};return res.json()})
+   .then(function(j){
+      if(j.state)return j;
+      var ev=(j.events||[]).filter(function(e){return e.eventAction==="registration"})[0];
+      if(ev&&ev.eventDate){var d=new Date(ev.eventDate);if(!isNaN(d.getTime()))return {state:"ok",date:d}}
+      return {state:"fail"};
+   }).catch(function(){clearTimeout(timer);return {state:"fail"}});
+}
+
+/* =====================================================================
+   Rendering
+   ===================================================================== */
+var last=null, runId=0;
+function reasonText(r){
+  var tt=T(), p=r.p;
+  if(r.k==="phrases")p={list:r.p.ids.map(function(i){return PHRASE_NAMES[lang][i]}).join(", ")};
+  return tt.r[r.k](p);
+}
+function highlight(raw,ranges){
+  var rs=ranges.slice().sort(function(a,b){return a.start-b.start||b.end-a.end}), out="", pos=0;
+  rs.forEach(function(r){
+    if(r.start<pos)return;
+    out+=esc(raw.slice(pos,r.start))+"<span class=\""+r.cls+"\">"+esc(raw.slice(r.start,r.end))+"</span>";
+    pos=r.end;
+  });
+  return out+esc(raw.slice(pos));
+}
+function topHost(a){
+  var h=a.hosts.slice().sort(function(x,y){return y.pts-x.pts})[0];
+  return h||null;
+}
+function render(a,animate){
+  var tt=T(), lv=a.level, out="";
+  var cls="v-"+lv.toLowerCase();
+  out+="<div class=\"verdict "+cls+"\" data-level=\""+lv+"\" id=\"verdict\"><div class=\"vbadge\" id=\"vbadge\">"+esc(tt[lv])+"</div>"
+     +"<div class=\"vmain\"><h2>"+esc(tt.head[lv])+"</h2><div class=\"score\">"+esc(tt.score)+": <b id=\"vscore\">"+a.score+"</b> "+esc(tt.outOf)+"</div><div class=\"bar\"><i style=\"width:"+a.score+"%\"></i></div></div></div>";
+  out+="<div class=\"actions\"><button type=\"button\" id=\"shareBtn\">"+esc(tt.share)+"</button><button type=\"button\" id=\"copyBtn\">"+esc(tt.copy)+"</button><button type=\"button\" id=\"linkBtn\">"+esc(tt.copyLink)+"</button><button type=\"button\" class=\"danger\" id=\"dl2\">"+esc(tt.alreadyBtn)+"</button></div>";
+  out+="<h3>"+esc(tt.yourMsg)+"</h3><div class=\"msg\" id=\"msg\">"+highlight(a.raw,a.ranges)+"</div>";
+  out+="<h3>"+esc(tt.reasonsH)+"</h3><ul class=\"reasons\">"+a.reasons.map(function(r){
+    var tag={high:"HIGH",med:"MED",low:"LOW",info:"INFO",ok:"OK"}[r.sev];
+    return "<li class=\"r-"+r.sev+"\"><span class=\"tag\">"+tag+"</span><span>"+esc(reasonText(r))+"</span></li>";
+  }).join("")+"</ul>";
+  if(lv==="HIGH")out+="<div class=\"tip\">"+esc(tt.tipHigh)+"</div>";
+  if(a.hosts.length){
+    out+="<h3>"+esc(tt.linksH)+"</h3>";
+    a.hosts.forEach(function(h){
+      var age="";
+      if(!h.official&&h.age){
+        if(h.age.pending)age="<div class=\"age\"><button type=\"button\" class=\"agebtn\" data-reg=\""+esc(h.reg)+"\">"+esc(tt.ageBtn)+"</button> <span class=\"sub\">"+esc(tt.ageBtnNote)+"</span></div>";
+        else if(h.age.loading)age="<div class=\"age\">"+esc(tt.ageLbl)+": "+esc(tt.checking)+"</div>";
+        else if(h.age.fail)age="<div class=\"age\">"+esc(tt.ageLbl)+": <span class=\"na\">"+esc(tt.couldNot)+"</span></div>";
+        else age="<div class=\"age\">"+esc(tt.ageLbl)+": <span class=\""+(h.age.days<30?"new":"")+"\">"+esc(tt.ageOld(h.age))+"</span></div>";
+      }
+      var q=encodeURIComponent(h.url), hq=encodeURIComponent(h.host);
+      out+="<div class=\"host\"><div class=\"h\">"+esc(h.host)+"</div>"+age
+        +"<div class=\"links\"><a href=\"https://www.virustotal.com/gui/search/"+esc(q)+"\" target=\"_blank\" rel=\"noopener noreferrer\">"+esc(tt.vt)+" ↗</a>"
+        +"<a href=\"https://urlscan.io/search/#"+esc(hq)+"\" target=\"_blank\" rel=\"noopener noreferrer\">"+esc(tt.us)+" ↗</a>"
+        +"<a href=\"https://who.is/whois/"+esc(hq)+"\" target=\"_blank\" rel=\"noopener noreferrer\">"+esc(tt.who)+" ↗</a></div></div>";
+    });
+  }
+  $("results").innerHTML=out;
+  $("shareBtn").addEventListener("click",openShare);
+  $("copyBtn").addEventListener("click",copyWarning);
+  $("dl2").addEventListener("click",openEmergency);
+  $("linkBtn").addEventListener("click",copyResultLink);
+  Array.prototype.forEach.call(document.querySelectorAll(".agebtn"),function(b){b.addEventListener("click",function(){checkAge(b.getAttribute("data-reg"))})});
+}
+
+var rdapCache={};
+function run(){
+  var raw=$("input").value;
+  if(!raw.trim()){$("results").innerHTML="<div class=\"card\">"+esc(T().empty)+"</div>";last=null;return}
+  var id=++runId, rdap=rdapCache;
+  last=analyse(raw,rdap); render(last,true);
+}
+/* Domain age: only when the user clicks (sends just the domain name to rdap.org) */
+function checkAge(reg){
+  var id=runId, raw=last.raw;
+  rdapCache[reg]={state:"loading"}; last=analyse(raw,rdapCache); render(last,false);
+  rdapLookup(reg).then(function(res){
+    rdapCache[reg]=res;
+    if(id!==runId)return;
+    last=analyse(raw,rdapCache); render(last,false);
+  });
+}
+
+/* ---------- share text / card ---------- */
+function summaryParts(){
+  var a=last, tt=T(), h=topHost(a);
+  var def=h?defang(h.scheme,h.host):"";
+  var why=a.reasons.filter(function(r){return r.sev==="high"||r.sev==="med"})[0];
+  var whyText=why?reasonText(why):reasonText(a.reasons[0]||{k:"clean",p:{}});
+  /* never leave a live domain in shared text: defang every host mentioned */
+  a.hosts.forEach(function(x){whyText=whyText.split(x.host).join(x.host.replace(/\./g,"[.]"))});
+  return {def:def,why:whyText,verdict:tt[a.level],score:a.score};
+}
+/* ---------- sender check ---------- */
+function senderState(){
+  return SENDER.filter(function(s){var e=document.getElementById("s-"+s.k);return e&&e.checked});
+}
+function cleanHandle(v){return (v||"").trim().replace(/^https?:\/\/(www\.)?(x|twitter)\.com\//i,"").replace(/^@/,"").replace(/[^A-Za-z0-9_].*$/,"").slice(0,15)}
+function renderHandle(){
+  var h=cleanHandle($("handle").value), tt=T();
+  if(!h){$("hlinks").innerHTML="";return}
+  var q=encodeURIComponent("@"+h+" (scam OR hacked OR fake OR drained OR malware)");
+  $("hlinks").innerHTML="<a href=\"https://x.com/"+encodeURIComponent(h)+"\" target=\"_blank\" rel=\"noopener noreferrer\">"+esc(tt.hProfile)+" ↗</a>"
+    +"<a href=\"https://x.com/search?q="+q+"&f=live\" target=\"_blank\" rel=\"noopener noreferrer\">"+esc(tt.hSearch)+" ↗</a>";
+}
+
+/* ---------- shareable result link: the text lives after # so it is never sent to any server ---------- */
+function b64e(str){return btoa(unescape(encodeURIComponent(str))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function b64d(str){str=str.replace(/-/g,"+").replace(/_/g,"/");while(str.length%4)str+="=";return decodeURIComponent(escape(atob(str)))}
+function resultLink(){
+  var bits=SENDER.map(function(s){var e=document.getElementById("s-"+s.k);return e&&e.checked?"1":"0"}).join("");
+  return location.href.split("#")[0]+"#c="+b64e(last.raw)+(bits.indexOf("1")>-1?"&s="+bits:"")+"&l="+lang;
+}
+function copyText(text,okMsg){
+  function ok(){toast(okMsg)}
+  function fallback(){
+    var ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
+    var good=false;try{good=document.execCommand("copy")}catch(e){}
+    document.body.removeChild(ta);
+    if(good)ok();else toast(T().copyFail+" "+text);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(ok,fallback)}else fallback();
+}
+function copyResultLink(){if(!last)return;var u=resultLink();window.__lastLink=u;copyText(u,T().linkCopied)}
+function loadFromHash(){
+  var h=location.hash.replace(/^#/,""); if(!h)return false;
+  var o={}; h.split("&").forEach(function(kv){var i=kv.indexOf("=");if(i>0)o[kv.slice(0,i)]=kv.slice(i+1)});
+  if(o.l==="en"||o.l==="el")lang=o.l;
+  if(!o.c)return false;
+  try{$("input").value=b64d(o.c)}catch(e){return false}
+  if(o.s){SENDER.forEach(function(s,i){var e=document.getElementById("s-"+s.k);if(e)e.checked=o.s.charAt(i)==="1"});if(o.s.indexOf("1")>-1)$("sender").open=true}
+  return true;
+}
+
+function copyWarning(){
+  if(!last)return;
+  var p=summaryParts(), text=T().warnText(p);
+  function ok(){toast(T().copied)}
+  function fallback(){
+    var ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
+    var good=false;try{good=document.execCommand("copy")}catch(e){}
+    document.body.removeChild(ta);
+    if(good)ok();else toast(T().copyFail+" "+text);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(ok,fallback)}else fallback();
+  window.__lastCopied=text;
+}
+function toast(msg){var t=$("toast");t.textContent=msg;t.className="toast show";clearTimeout(toast.t);toast.t=setTimeout(function(){t.className="toast"},2600)}
+
+function wrapText(ctx,text,x,y,maxW,lh,maxLines){
+  var words=text.split(" "),line="",lines=[];
+  words.forEach(function(w){var test=line?line+" "+w:w;if(ctx.measureText(test).width>maxW&&line){lines.push(line);line=w}else line=test});
+  if(line)lines.push(line);
+  lines.slice(0,maxLines).forEach(function(l,i){ctx.fillText(l+(i===maxLines-1&&lines.length>maxLines?"…":""),x,y+i*lh)});
+  return Math.min(lines.length,maxLines)*lh;
+}
+function openShare(){
+  if(!last)return;
+  var tt=T(), a=last, c=document.createElement("canvas"); c.width=1200;c.height=630;
+  var x=c.getContext("2d");
+  var col=a.level==="HIGH"?"#ef4444":a.level==="MEDIUM"?"#f59e0b":"#10b981";
+  x.fillStyle="#0b0f17";x.fillRect(0,0,1200,630);
+  var g=x.createLinearGradient(0,0,1200,0);g.addColorStop(0,col);g.addColorStop(1,"#0b0f17");
+  x.fillStyle=g;x.fillRect(0,0,1200,10);
+  x.strokeStyle="#2b3647";x.lineWidth=2;x.strokeRect(30,40,1140,560);
+  var sans="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif", mono="ui-monospace,Menlo,Consolas,monospace";
+  x.fillStyle="#e5e7eb";x.font="700 34px "+sans;x.fillText("Meeting Link Scam Checker",70,105);
+  x.font="900 92px "+sans;x.fillStyle=col;x.fillText(tt[a.level],70,245);
+  x.font="600 34px "+sans;x.fillStyle="#cbd5e1";x.fillText(tt.score+": "+a.score+" "+tt.outOf,70,300);
+  x.font="600 24px "+sans;x.fillStyle="#9ca3af";x.fillText(tt.cardCaption,70,375);
+  var h=topHost(a), d=h?defang(h.scheme,h.host):tt.cardNoLink;
+  x.font="600 44px "+mono;
+  var fs=44;while(x.measureText(d).width>1060&&fs>20){fs-=2;x.font="600 "+fs+"px "+mono}
+  x.fillStyle="#fecaca";x.fillText(d,70,435);
+  x.font="500 26px "+sans;x.fillStyle="#cbd5e1";
+  var why=summaryParts().why; wrapText(x,why,70,490,1060,34,2);
+  x.font="700 30px "+sans;x.fillStyle="#6ee7b7";x.fillText("by @tzogirl",70,565);
+  x.font="500 24px "+sans;x.fillStyle="#9ca3af";x.textAlign="right";x.fillText(tt.cardSafe,1130,565);x.textAlign="left";
+  var url=c.toDataURL("image/png");
+  $("shImg").src=url;$("shDownload").href=url;
+  $("shTitle").textContent=tt.shareTitle;$("shDownload").textContent=tt.download;$("shClose").textContent=tt.close;
+  $("shModal").className="modal open";
+  window.__shareCardBytes=url.length;
+}
+
+/* ---------- emergency checklist ---------- */
+function openEmergency(){
+  var tt=T();
+  $("emTitle").textContent=tt.emTitle;$("emSub").textContent=tt.emSub;$("emClose").textContent=tt.close;
+  $("emList").innerHTML=tt.em.map(function(s){return "<li>"+esc(s)+"</li>"}).join("");
+  $("emModal").className="modal open";
+}
+function closeModals(){$("emModal").className="modal";$("shModal").className="modal"}
+
+/* ---------- language ---------- */
+function applyLang(){
+  var tt=T();
+  document.documentElement.lang=lang;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"),function(e){e.textContent=tt[e.getAttribute("data-i18n")]});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-ph]"),function(e){e.setAttribute("placeholder",tt[e.getAttribute("data-i18n-ph")])});
+  $("disc").innerHTML="<b>"+esc(tt.disclaimer)+"</b><br>"+esc(tt.disclaimer2);
+  document.title=tt.title;
+  $("lang-en").className=lang==="en"?"on":"";$("lang-el").className=lang==="el"?"on":"";
+  if($("emModal").className.indexOf("open")>-1)openEmergency();
+  if(last)render(last,false);
+  if($("shModal").className.indexOf("open")>-1)openShare();
+  $("golden").innerHTML=tt.golden; renderHandle();
+}
+function setLang(l){lang=l;try{localStorage.setItem("mlsc-lang",l)}catch(e){}applyLang()}
+
+/* ---------- wire up ---------- */
+$("run").addEventListener("click",run);
+$("clear").addEventListener("click",function(){runId++;$("input").value="";$("results").innerHTML="";last=null;$("input").focus()});
+$("dl").addEventListener("click",openEmergency);
+$("emClose").addEventListener("click",closeModals);
+$("shClose").addEventListener("click",closeModals);
+Array.prototype.forEach.call(document.querySelectorAll(".modal"),function(m){m.addEventListener("click",function(e){if(e.target===m)closeModals()})});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeModals();if((e.ctrlKey||e.metaKey)&&e.key==="Enter")run()});
+$("lang-en").addEventListener("click",function(){setLang("en")});
+$("lang-el").addEventListener("click",function(){setLang("el")});
+Array.prototype.forEach.call(document.querySelectorAll(".sample"),function(b){
+  b.addEventListener("click",function(){$("input").value=SAMPLES[b.getAttribute("data-s")];run()});
+});
+$("handle").addEventListener("input",renderHandle);
+SENDER.forEach(function(s){$("s-"+s.k).addEventListener("change",function(){if(last&&$("input").value.trim())run()})});
+var fromHash=loadFromHash();
+applyLang();
+if(fromHash)run();
+</script>
+</body>
+</html>
