@@ -292,7 +292,7 @@ var I18N = {
   score:"Risk score", outOf:"/ 100",
   head:{LOW:"No strong red flags found",MEDIUM:"Be careful. Verify before you click",HIGH:"Do NOT click, download or reply"},
   yourMsg:"Your message (suspicious parts in red)", reasonsH:"Why", linksH:"Link checks (open in a new tab)",
-  vt:"VirusTotal", us:"urlscan.io", who:"WHOIS lookup",
+  vt:"VirusTotal (domain)", us:"urlscan.io", who:"WHOIS lookup",
   ageLbl:"Domain age", checking:"Checking…", couldNot:"Could not check",
   ageOld:function(p){return p.days+" days old (registered "+p.date+")"},
   share:"Share result", copy:"Copy warning text", copied:"Warning text copied", copyFail:"Could not copy. Select the text manually.",
@@ -351,7 +351,7 @@ var I18N = {
   score:"Βαθμός κινδύνου", outOf:"/ 100",
   head:{LOW:"Δεν βρέθηκαν ισχυρά προειδοποιητικά σημάδια",MEDIUM:"Πρόσεχε. Επιβεβαίωσε πριν πατήσεις",HIGH:"ΜΗΝ πατήσεις, κατεβάσεις ή απαντήσεις"},
   yourMsg:"Το μήνυμά σου (τα ύποπτα σημεία με κόκκινο)", reasonsH:"Γιατί", linksH:"Έλεγχοι συνδέσμου (ανοίγουν σε νέα καρτέλα)",
-  vt:"VirusTotal", us:"urlscan.io", who:"Αναζήτηση WHOIS",
+  vt:"VirusTotal (domain)", us:"urlscan.io", who:"Αναζήτηση WHOIS",
   ageLbl:"Ηλικία domain", checking:"Έλεγχος…", couldNot:"Δεν ήταν δυνατός ο έλεγχος",
   ageOld:function(p){return p.days+" ημερών (εγγραφή "+p.date+")"},
   share:"Κοινοποίηση αποτελέσματος", copy:"Αντιγραφή προειδοποίησης", copied:"Το κείμενο αντιγράφηκε", copyFail:"Δεν ήταν δυνατή η αντιγραφή. Επίλεξε το κείμενο χειροκίνητα.",
@@ -420,7 +420,7 @@ var I18N_EXTRA = {
   handleLbl:"Their X handle (optional)",
   hProfile:"Open profile (tap the join date: “About this account”)", hSearch:"Search X for scam reports",
   golden:"<b>The 10-second test:</b> reply “Let's use my Google Meet link instead” and send your own meet.google.com link. A real host says yes. A scammer finds an excuse (AI translation, “our studio”, recording quality). This works even when the account is real but hacked.",
-  copyLink:"Copy result link",
+  copyLink:"Copy result link", vtUrl:"VirusTotal (full link)",
   ageBtn:"Check domain age", ageBtnNote:"sends only the domain name to rdap.org", linkCopied:"Link copied. Anyone who opens it sees this result",
   r:{
    legitAcc:function(){return "A verified, old or popular account does NOT mean it's safe: accounts get hacked, bought or renamed. Judge the request, not the profile."},
@@ -445,7 +445,7 @@ var I18N_EXTRA = {
   handleLbl:"Το handle τους στο X (προαιρετικό)",
   hProfile:"Άνοιγμα προφίλ (πάτα την ημερομηνία εγγραφής: «Σχετικά με αυτόν τον λογαριασμό»)", hSearch:"Αναζήτηση στο X για αναφορές απάτης",
   golden:"<b>Το τεστ των 10 δευτερολέπτων:</b> απάντα «Ας χρησιμοποιήσουμε το δικό μου Google Meet link» και στείλε δικό σου meet.google.com. Ένας πραγματικός host λέει «οκ». Ένας απατεώνας βρίσκει δικαιολογία (AI μετάφραση, «το studio μας», ποιότητα ηχογράφησης). Δουλεύει ακόμα κι αν ο λογαριασμός είναι αληθινός αλλά χακαρισμένος.",
-  copyLink:"Αντιγραφή link αποτελέσματος",
+  copyLink:"Αντιγραφή link αποτελέσματος", vtUrl:"VirusTotal (πλήρες link)",
   ageBtn:"Έλεγχος ηλικίας domain", ageBtnNote:"στέλνει μόνο το όνομα του domain στο rdap.org", linkCopied:"Το link αντιγράφηκε. Όποιος το ανοίξει βλέπει αυτό το αποτέλεσμα",
   r:{
    legitAcc:function(){return "Ένας verified, παλιός ή δημοφιλής λογαριασμός ΔΕΝ σημαίνει ότι είναι ασφαλές: οι λογαριασμοί χακάρονται, πουλιούνται ή αλλάζουν όνομα. Κρίνε το αίτημα, όχι το προφίλ."},
@@ -749,7 +749,8 @@ function render(a,animate){
       }
       var q=encodeURIComponent(h.url), hq=encodeURIComponent(h.host);
       out+="<div class=\"host\"><div class=\"h\">"+esc(h.host)+"</div>"+age
-        +"<div class=\"links\"><a href=\"https://www.virustotal.com/gui/search/"+esc(q)+"\" target=\"_blank\" rel=\"noopener noreferrer\">"+esc(tt.vt)+" ↗</a>"
+        +"<div class=\"links\"><a href=\"https://www.virustotal.com/gui/domain/"+esc(hq)+"\" target=\"_blank\" rel=\"noopener noreferrer\">"+esc(tt.vt)+" ↗</a>"
+        +"<a href=\"https://www.virustotal.com/gui/search/"+esc(encodeURIComponent(q))+"\" target=\"_blank\" rel=\"noopener noreferrer\">"+esc(tt.vtUrl)+" ↗</a>"
         +"<a href=\"https://urlscan.io/search/#"+esc(hq)+"\" target=\"_blank\" rel=\"noopener noreferrer\">"+esc(tt.us)+" ↗</a>"
         +"<a href=\"https://who.is/whois/"+esc(hq)+"\" target=\"_blank\" rel=\"noopener noreferrer\">"+esc(tt.who)+" ↗</a></div></div>";
     });
